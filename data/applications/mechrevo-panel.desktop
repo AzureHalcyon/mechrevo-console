@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=机械革命控制台
+Comment=MECHREVO 控制台（Linux）
+Exec=/usr/local/bin/mechrevo-panel
+Icon=mechrevo
+Terminal=false
+Categories=System;Settings;
+StartupNotify=true

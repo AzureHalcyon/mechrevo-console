@@ -1,0 +1,16 @@
+[Unit]
+Description=MECHREVO Fn+F5 touchpad toggle
+Documentation=https://github.com/azurehalcyon/mechrevo-console
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+# The daemon listens for XI2 raw key events on the X display ($DISPLAY is
+# imported into the user manager environment by the GNOME session).
+ExecStart=/usr/local/bin/mechrevo-fnkey
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,25 @@
+# Build output (never commit binaries)
+/build/
+*.o
+*.d
+*.ko
+*.mod
+*.mod.c
+*.symvers
+*.order
+.tmp_versions/
+
+# Kernel module build leftovers when built in-tree
+/kernel/*.ko
+/kernel/*.o
+/kernel/.*.cmd
+/kernel/.tmp_versions/
+/kernel/Module.symvers
+/kernel/modules.order
+
+# Editor / OS noise
+*.swp
+*~
+.DS_Store
+compile_commands.json
+.cache/

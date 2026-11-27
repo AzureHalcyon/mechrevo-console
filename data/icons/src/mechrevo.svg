@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- SPDX-License-Identifier: GPL-2.0-only -->
+  <title>MECHREVO console icon</title>
+  <rect x="0" y="0" width="256" height="256" rx="56" ry="56" fill="#171b26"/>
+  <circle cx="128" cy="128" r="86" fill="none" stroke="#4cc2ff" stroke-width="12" stroke-opacity="0.85"/>
+  <g fill="#4cc2ff">
+    <rect x="88" y="126" width="20" height="44" rx="6" fill-opacity="0.5"/>
+    <rect x="118" y="98" width="20" height="72" rx="6" fill-opacity="0.75"/>
+    <rect x="148" y="70" width="20" height="100" rx="6"/>
+  </g>
+</svg>

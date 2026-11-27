@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=机械革命控制台（托盘）
+Comment=MECHREVO console: tray icon + performance modes at login
+Exec=/usr/local/bin/mechrevo-panel --hidden
+Icon=mechrevo
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

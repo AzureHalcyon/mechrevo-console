@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+
+  <vendor>AzureHalcyon</vendor>
+  <vendor_url>https://github.com/</vendor_url>
+
+  <action id="io.github.azurehalcyon.mechrevo.control">
+    <description>更改机械革命控制台的硬件设置</description>
+    <message>需要授权才能更改性能模式、风扇、键盘背光、设备开关等硬件设置</message>
+    <icon_name>mechrevo</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+  </action>
+
+
+</policyconfig>

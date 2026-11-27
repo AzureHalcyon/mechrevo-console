@@ -1,0 +1,45 @@
+[Unit]
+Description=MECHREVO EC control service (GM6BG0Q)
+After=dbus.service systemd-modules-load.service
+
+[Service]
+Type=notify
+NotifyAccess=main
+ExecStart=/usr/local/sbin/mechrevo-ectl
+Restart=on-failure
+RestartSec=5
+WatchdogSec=30
+# a startup EC read that never returns must not hang for 90 s (systemd default)
+TimeoutStartSec=20
+TimeoutStopSec=5
+# hardware access only: no home, read-only /usr and /boot
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/etc/mechrevo
+# keyboard-light state (kblight.c)
+StateDirectory=mechrevo
+PrivateTmp=yes
+NoNewPrivileges=yes
+
+# Sandbox: the service needs sysfs/proc reads, /dev/input (idle timer), the EC
+# misc device, AF_NETLINK (ACPI events + udev) and its own state file.
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_DAC_OVERRIDE CAP_NET_ADMIN
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

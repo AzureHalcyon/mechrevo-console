@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <!-- SPDX-License-Identifier: GPL-2.0-only -->
+  <title>MECHREVO office mode</title>
+  <g fill="#58c26a">
+    <rect x="2.5" y="13" width="5" height="8" rx="1.5"/>
+    <rect x="9.5" y="8" width="5" height="13" rx="1.5" fill-opacity="0.45"/>
+    <rect x="16.5" y="3" width="5" height="18" rx="1.5" fill-opacity="0.45"/>
+  </g>
+</svg>
