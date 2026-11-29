@@ -191,7 +191,29 @@ mechrevo-ctl get Pl1 Pl2
 `Stale` 是「上一次刷新里有 EC 读失败」的标记，不是缓存过期时间。偶尔为 true 说明 EC 偶尔忙；
 持续为 true 按 §1 排查。
 
-## 12. 排查纪律
+## 12. 重启后性能档、电池保养或触摸板键变回默认
+
+**症状**：面板里改过性能档 / 电池保养 / 触摸板键，当场生效；重启服务或重启机器后又回到
+默认值（性能档显示 `unknown`、电池保养变回「长效模式」、触摸板键变回启用）。
+
+**确认**：
+
+```
+sudo cat /var/lib/mechrevo/mode /var/lib/mechrevo/battery /var/lib/mechrevo/touchpad
+journalctl -u mechrevo-ectl -b -n 3 | grep mechrevo-ectl   # 启动时打印的 EC 实际值
+```
+
+**原因**：这三项都不在 EC 掉电保留的范围内。服务退出释放 AP 位（`0x741` bit0）时，EC 会把
+电池保养档恢复成 BIOS NVRAM 的默认值；断电开机时，固件把性能档写回 BIOS 的 normal 值
+（本机 `0x751` 读作 `0x00`），并把触摸板切换键恢复为启用。Windows 版控制台把同类设置写进
+BIOS NVRAM 区域做持久化，本项目没有这条通道，改为在 `/var/lib/mechrevo/` 保存用户选择，
+启动时重放；EC 已经一致时不写。
+
+**处置**：确认服务版本包含重放逻辑（`/var/lib/mechrevo/` 下会出现 `mode`、`battery`、
+`touchpad`）。文件被删或写坏时服务按 EC 当前值启动，在面板里改一次即重新写入；卸载时随
+`sudo rm -rf /var/lib/mechrevo` 一并清除。
+
+## 13. 排查纪律
 
 * 不要为了试验反复切 Wi-Fi、拔插电源：一堆 ACPI 事件会把排查信号淹没；
 * 不要在 EC 已经开始报警（`took N ms`）时继续加压，也不要用 `strace` 去抓 EC 调用路径——

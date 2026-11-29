@@ -82,7 +82,15 @@ EC `0x788/0x743/0x744/0x746` 全为 0。TGP/Dynamic Boost 属于 future work。
 ## 4. 电池保养档
 
 `0x7A6` 的 bit4–5：`0x00` 满充、`0x10` 平衡、`0x20` 保养（健康模式）。
-Windows 版三档名字是「满充 / 平衡 / 保养」，D-Bus 属性值用 `performance` / `balanced` / `healthy`。
+Windows 版三档名字是「长效 / 平衡 / 工作站」，D-Bus 属性值用 `performance` / `balanced` / `healthy`。
+
+断电开机后，`0x751` 与 `0x7A6` bit6 同样由固件恢复默认（本机实测 `0x751` 读作 `0x00`，
+bit6 回到启用），服务启动时按本地记录重放。
+
+电池这一档只在 EC 的 RAM 里生效：服务退出释放 AP 位（`0x741` bit0）时，以及断电开机时，
+固件都会按 BIOS NVRAM 的默认值恢复它。厂商控制台写 NVRAM 变量 `BatteryLimitation`
+做持久化；本项目的服务把选择存进 `/var/lib/mechrevo/battery` 并在启动时重放（见
+architecture.md §7.2）。
 
 ## 5. 热键码（SAC1）
 

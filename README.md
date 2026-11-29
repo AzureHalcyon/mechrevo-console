@@ -26,10 +26,10 @@ MECHREVO 蛟龙 16K（Uniwill/TongFang **GM6BG0Q** 准系统）在 Linux 下的�
 
 | 功能 | 出口 | 实现 |
 |---|---|---|
-| 性能三档（办公 / 均衡 / 狂暴） | `Mode` | EC `0x751` = `0xA0` / `0x20` / `0x30` |
+| 性能三档（办公 / 均衡 / 狂暴） | `Mode` | EC `0x751` = `0xA0` / `0x20` / `0x30`；选择持久化，启动时重放 |
 | 强冷（风扇全速） | `TurboBoost` | EC `0x751` bit6 |
-| 电池保养三档（家用 / 平衡 / 满充） | `BatteryMode` | EC `0x7A6` bit4/5 |
-| 触摸板键锁定 | `TouchpadKey` | EC `0x7A6` bit6 |
+| 电池保养三档（长效 / 平衡 / 工作站） | `BatteryMode` | EC `0x7A6` bit4/5；选择持久化，启动时重放 |
+| 触摸板键锁定 | `TouchpadKey` | EC `0x7A6` bit6；选择持久化，启动时重放 |
 | Fn 锁 | `FnLock` | EC `0x74E` bit4 |
 | 关机 USB 充电 | `UsbCharge` | EC `0x767` bit4 |
 | Win 键锁定 | `WinKeyLock` | 状态在 `0x768` bit0，`0x767` bit0 翻转 |

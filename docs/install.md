@@ -147,7 +147,7 @@ systemctl --user disable --now mechrevo-fnkey
 sudo systemctl disable --now mechrevo-ectl
 sudo make uninstall          # 删二进制、单元、策略、动作、入口、图标
 sudo make dkms-uninstall     # dkms remove + 删 /usr/src/uniwill-ec-1.1
-sudo rm -rf /var/lib/mechrevo   # 键盘灯持久化状态（可选）
+sudo rm -rf /var/lib/mechrevo   # 持久化状态：键盘灯、性能档、电池保养档、触摸板键（可选）
 ```
 
 `make uninstall` 不会去动 `/etc/modules-load.d`——那一行留着也无害，删掉它就不会开机自动加载模块。

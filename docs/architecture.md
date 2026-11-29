@@ -47,7 +47,7 @@ signal   : PropertiesChanged (标准)
 |---|---|---|---|
 | `Mode` | `s` | `office` / `balanced` / `turbo` | `0x751` = `0xA0` / `0x20` / `0x30` |
 | `TurboBoost` | `b` | 强冷 | `0x751` bit6 |
-| `BatteryMode` | `s` | `performance` / `balanced` / `healthy` | `0x7A6` bit4–5 = `0x00` / `0x10` / `0x20` |
+| `BatteryMode` | `s` | `performance` / `balanced` / `healthy` | `0x7A6` bit4–5 = `0x00` / `0x10` / `0x20`（选择持久化，见 §7.2） |
 | `TouchpadKey` | `b` | 触摸板键启用 | `0x7A6` bit6（0=启用） |
 | `FnLock` | `b` | | `0x74E` bit4 |
 | `UsbCharge` | `b` | 关机 USB 充电 | `0x767` bit4 |
@@ -135,7 +135,9 @@ src/gpu.c          NVML（温度/频率/功耗/显存/利用率）与 NV-CONTROL
 * 单实例由 `GtkApplication` 的应用 id 保证；关窗口 = 收进托盘，托盘「退出」只退 UI，
   root 服务继续运行。
 
-## 7. 键盘背光状态机（`kblight.c`）
+## 7. 持久化状态
+
+### 7.1 键盘背光状态机（`kblight.c`）
 
 用户意图（开关/亮度/灯效/颜色/呼吸色/自定义 6 色/每色时间/闲置分钟）持久化在
 `/var/lib/mechrevo/kblight`（root 0600），格式是 `key=value` 行：
@@ -159,6 +161,30 @@ manual=255,0,0;255,102,0;255,204,0;0,255,0;0,0,255;255,0,255;10
   颜色之间没有停留，与 Windows 版 `SingleZone.ManualMix` 一致；
 * 闲置关灯：每 15 s tick 检查 `/dev/input/event*` 的空闲时间，到点把灯关掉（`dimmed`），
   下一次按键事件恢复；最多同时开 32 个输入设备，按 `dev+ino` 去重，15 s 重扫一次以接住后插入的键盘。
+
+### 7.2 启动时重放的状态（`Mode` / `BatteryMode` / `TouchpadKey`）
+
+一次真实重启的实测结果（重启前设为 `Mode=turbo`、`TouchpadKey=false`、`BatteryMode=healthy`）：
+
+| 属性 | 重启后 | 说明 |
+|---|---|---|
+| `Mode` | `unknown` | `0x751` 读作 `0x00`，不属于三档；固件开机写回 BIOS 的 normal 值 |
+| `BatteryMode` | `healthy` | 服务启动时重放（EC 会复位） |
+| `TouchpadKey` | 启用 | EC 复位该位 |
+
+服务把这三项的用户选择分别写入 `/var/lib/mechrevo/`（root 0600，tmp + rename）：
+
+```
+mode        office / balanced / turbo
+battery     mode=<performance|balanced|healthy>
+touchpad    1 / 0
+```
+
+启动时在拿到 AP 位、读完 EC 状态之后逐项重放，EC 已经一致时不写。厂商控制台把
+`PowerMode` / `BatteryLimitation` / `FnKeyStatus` 等写进 BIOS NVRAM 区域
+（`UEFI_Firmware.dll` 的 `ReadUefi`/`WriteUefi`），Linux 没有对应通道，重放本地副本
+达到同样效果。`FnLock`、`UsbCharge`、`WinKeyLock` 在同一次重启里保持为测试时设定的值，
+由 EC 保存，不需要重放。
 
 ## 8. 会话侧工具与 Fn 键
 
