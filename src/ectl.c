@@ -230,6 +230,130 @@ static int bmode_from_str(const char *s)
 	return BMODE_UNKNOWN;
 }
 
+#define BAT_STORE "/var/lib/mechrevo/battery"
+
+/* The EC keeps the battery-health tier in RAM only: on every power-on the
+ * firmware restores the BIOS NVRAM value, so a tier chosen here would be
+ * gone after a reboot.  Keep our own copy and replay it at startup; the
+ * vendor NVRAM variable is left alone (its layout is undocumented). */
+static void bmode_save(int m)
+{
+	char tmp[] = BAT_STORE ".tmp";
+	FILE *f;
+	int ok;
+
+	f = fopen(tmp, "we");
+	if (!f)
+		return;
+	ok = fprintf(f, "mode=%s\n", bmode_to_str(m)) > 0;
+	ok = (fclose(f) == 0) && ok;
+	if (!ok || rename(tmp, BAT_STORE) < 0)
+		unlink(tmp);
+}
+
+static int bmode_load(void)
+{
+	char line[32];
+	FILE *f;
+	int m = -1;
+
+	f = fopen(BAT_STORE, "re");
+	if (!f)
+		return -1;
+	if (fgets(line, sizeof(line), f)) {
+		char *nl = strchr(line, '\n');
+
+		if (nl)
+			*nl = '\0';
+		if (!strncmp(line, "mode=", 5)) {
+			m = bmode_from_str(line + 5);
+			if (m == BMODE_UNKNOWN)
+				m = -1;
+		}
+	}
+	fclose(f);
+	return m;
+}
+
+#define MODE_STORE "/var/lib/mechrevo/mode"
+#define TPAD_STORE "/var/lib/mechrevo/touchpad"
+
+/* Same idea for the settings that the firmware drops on power-on: the
+ * performance tier comes back as the BIOS "normal" byte and the touchpad
+ * toggle returns to enabled, so replay the user's choice as well. */
+static void store_str(const char *path, const char *val)
+{
+	char tmp[PATH_MAX];
+	FILE *f;
+
+	if (snprintf(tmp, sizeof(tmp), "%s.tmp", path) >= (int)sizeof(tmp))
+		return;
+	f = fopen(tmp, "we");
+	if (!f)
+		return;
+	if (fprintf(f, "%s\n", val) <= 0 || fclose(f) != 0) {
+		unlink(tmp);
+		return;
+	}
+	if (rename(tmp, path) < 0)
+		unlink(tmp);
+}
+
+static int store_read(const char *path, char *buf, size_t len)
+{
+	FILE *f;
+	char *nl;
+
+	f = fopen(path, "re");
+	if (!f)
+		return -1;
+	if (!fgets(buf, len, f)) {
+		fclose(f);
+		return -1;
+	}
+	fclose(f);
+	nl = strchr(buf, '\n');
+	if (nl)
+		*nl = '\0';
+	return 0;
+}
+
+static void mode_save(int mode)
+{
+	store_str(MODE_STORE, mode_to_str(mode));
+}
+
+static int mode_load(void)
+{
+	char buf[16];
+	int m;
+
+	if (store_read(MODE_STORE, buf, sizeof(buf)) < 0)
+		return -1;
+	m = mode_from_str(buf);
+	if (m != MODE_OFFICE && m != MODE_BALANCED && m != MODE_TURBO)
+		return -1;
+	return m;
+}
+
+static void touchpad_save(int on)
+{
+	store_str(TPAD_STORE, on ? "1" : "0");
+}
+
+static int touchpad_load(void)
+{
+	char buf[8];
+
+	if (store_read(TPAD_STORE, buf, sizeof(buf)) < 0)
+		return -1;
+	if (!strcmp(buf, "1"))
+		return 1;
+	if (!strcmp(buf, "0"))
+		return 0;
+	return -1;
+}
+
 /* --------------------------------------------------------- EC / hardware */
 
 /* The AP-exist gate: while the vendor service runs it keeps 0x0741 bit0 set,
@@ -810,6 +934,7 @@ static int set_mode(struct ctx *c, int mode)
 		return -EIO;
 	if (ec_write(EC_FAN_MODE, want) < 0)
 		return -EIO;
+	mode_save(mode);
 
 	/* report the switch ourselves: 0x0751 changes immediately, the power
 	 * table only ~1 s later.  If this mode's effective PL is already known
@@ -857,6 +982,7 @@ static int set_bmode(struct ctx *c, int m)
 		return -EIO;
 	if (ec_update_bits(EC_BAT_CFG, 0x30, bits) < 0)
 		return -EIO;
+	bmode_save(m);
 	arm_refresh(c, 300000);
 	return 0;
 }
@@ -867,6 +993,7 @@ static int set_touchpad_key(struct ctx *c, int on)
 		return -EIO;
 	if (ec_update_bits(EC_BAT_CFG, 0x40, on ? 0 : 0x40) < 0)
 		return -EIO;
+	touchpad_save(on);
 	arm_refresh(c, 200000);
 	return 0;
 }
@@ -2065,6 +2192,25 @@ int main(void)
 	if (state_read(&c, &c.st) < 0) {
 		fprintf(stderr, "initial EC read failed\n");
 		return 1;
+	}
+	/* Firmware resets these on power-on (the battery tier and the touchpad
+	 * toggle go back to their defaults, the performance tier to the BIOS
+	 * "normal" byte), so replay the user's choice once the EC gate is up;
+	 * write only when the EC value actually differs. */
+	{
+		int saved = mode_load();
+
+		if (saved >= 0 && saved != c.st.mode &&
+		    set_mode(&c, saved) == 0)
+			c.st.mode = saved;
+		saved = touchpad_load();
+		if (saved >= 0 && !!saved != c.st.touchpad_key &&
+		    set_touchpad_key(&c, saved) == 0)
+			c.st.touchpad_key = saved;
+		saved = bmode_load();
+		if (saved >= 0 && saved != c.st.bmode &&
+		    set_bmode(&c, saved) == 0)
+			c.st.bmode = saved;
 	}
 
 	kblight_init(&c.kb, c.event);
