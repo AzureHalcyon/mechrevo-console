@@ -194,6 +194,12 @@ touchpad    1 / 0
   「Super+Ctrl+第三个键」这一固件组合。第三个键在 X 里是**未映射键码**：内核 7.0 上是 202
   （evdev 194），6.8 上是 93（evdev 85），所以按集合 `{202, 93}` 匹配。命中后调用 session.c 的
   `send-events` 切触摸板，不经过 `/dev/input` 权限、不经过 uinput。
+* **触摸板开关分三层**：GNOME 的 `send-events` 只决定 libinput 是否投递事件；触摸板固件的
+  HID feature report（Digitizer Surface/Button Switch，本机为 `0x06`）决定板子是否工作、
+  指示灯是否点亮（`0x00` = 关板并点灯，`0x03` = 开板灭灯）；EC `0x7A6` bit6 是厂商的
+  「双击角落切换」开关，与指示灯无关。`session_touchpad_set()` 改完 GSettings 后写一次 HID 报告，`mechrevo-fnkey`
+  与面板在启动时各同步一次固件状态。写 hidraw 需要权限，`data/udev/60-mechrevo-touchpad.rules`
+  用 `uaccess` 把对应的 `/dev/hidrawN` 授给当前会话用户；没有该报告的机器自动退回纯 GNOME 路径。
 
 ## 9. 资源与延迟预算
 

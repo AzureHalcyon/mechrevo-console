@@ -213,7 +213,30 @@ BIOS NVRAM 区域做持久化，本项目没有这条通道，改为在 `/var/li
 `touchpad`）。文件被删或写坏时服务按 EC 当前值启动，在面板里改一次即重新写入；卸载时随
 `sudo rm -rf /var/lib/mechrevo` 一并清除。
 
-## 13. 排查纪律
+## 13. 触摸板关掉了，指示灯却不亮
+
+**症状**：在面板中切换触摸板，或按 Fn+F5 之后，GNOME 侧状态变了，但触摸板仍可点击、指示灯不亮；
+或者触摸板已停用而指示灯保持熄灭。
+
+**确认**：
+
+```
+getfacl -p /dev/hidraw0        # 当前用户应有 rw ACL（由 uaccess 规则授予）
+```
+
+切换一次开关，观察触摸板与指示灯是否同时变化。若权限正常而状态仍不一致，先确认面板与
+`mechrevo-fnkey` 是否仍为升级前的进程（见 install.md §3）。
+
+**原因**：触摸板开关涉及三层（见 architecture.md §8）。GNOME 的 `send-events` 只决定
+libinput 是否投递事件；指示灯只跟随触摸板固件的 HID feature report（本机为 `0x06`：
+`0x00` = 关板点灯，`0x03` = 开板灭灯）。旧实现只切 GSettings，固件状态不变，指示灯因此不亮。
+
+**处置**：确认 `data/udev/60-mechrevo-touchpad.rules` 已安装并生效
+（`udevadm control --reload && udevadm trigger --subsystem-match=hidraw`），然后重新登录或
+重启面板与 `mechrevo-fnkey`。没有该 feature report 的机器自动退回纯 GNOME 路径，触摸板
+可以关，但指示灯不会亮。
+
+## 14. 排查纪律
 
 * 不要为了试验反复切 Wi-Fi、拔插电源：一堆 ACPI 事件会把排查信号淹没；
 * 不要在 EC 已经开始报警（`took N ms`）时继续加压，也不要用 `strace` 去抓 EC 调用路径——

@@ -41,10 +41,13 @@ make check      # 干净重建，警告即错误
 | `/usr/share/applications/mechrevo-panel.desktop` | `data/applications/` |
 | `/etc/xdg/autostart/mechrevo-panel.desktop` | `data/autostart/` |
 | `/etc/modules-load.d/uniwill-ec.conf` | `data/modules-load/` |
+| `/etc/udev/rules.d/60-mechrevo-touchpad.rules` | `data/udev/` |
 | `/usr/share/icons/hicolor/{24x24,48x48,256x256}/apps/mechrevo*.png` | `data/icons/hicolor/` |
 
-装完 `make install` 会自动 `daemon-reload`、刷新图标缓存与桌面数据库；
+装完 `make install` 会自动 `daemon-reload`、重载 udev 规则并刷新图标缓存与桌面数据库；
 它**不会**重启正在运行的服务，升级后需自行执行 `systemctl restart mechrevo-ectl`。
+面板与 `mechrevo-fnkey` 也要重新登录或手动重启才会用上新二进制；否则面板仍按旧逻辑切触摸板，
+出现「控制台改了但灯和触摸板没变」的现象。
 
 ## 4. 内核模块
 

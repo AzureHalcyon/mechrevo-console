@@ -121,7 +121,8 @@ diff snap1.txt snap2.txt
 > —— Armin Wolf，[2026-11-01 回复](https://lists.openwall.net/linux-kernel/2026/11/01/669)
 
 即：对不支持的特性，EC 会直接忽略写请求；写操作成功并不表示该特性在这台机器上可用。
-本机也出现过同类情况：向 `0x07A6` bit6 写入后回读一致，但触摸板指示灯并无变化。
+本机也出现过同类情况：向 `0x07A6` bit6 写入后回读一致，但触摸板指示灯并无变化；
+指示灯实际由触摸板的 HID feature report 控制，见 architecture.md §8。
 
 因此验证写入时应引入外部可观测证据，不宜只依赖回读值：
 
