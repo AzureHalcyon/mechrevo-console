@@ -1015,6 +1015,8 @@ static void on_activate(GtkApplication *app, gpointer data)
 	g_signal_connect(win, "unmap", G_CALLBACK(on_window_unmap), NULL);
 
 	update_ui();
+	/* the firmware switch may be out of step with GSettings after a reboot */
+	session_touchpad_sync();
 	if (start_hidden) {
 		mon_timer_sync(NULL);
 	} else {

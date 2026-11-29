@@ -31,6 +31,7 @@ POLKIT_ACTION_DIR  ?= /usr/share/polkit-1/actions
 APPLICATIONS_DIR   ?= /usr/share/applications
 AUTOSTART_DIR      ?= /etc/xdg/autostart
 MODULES_LOAD_DIR   ?= /etc/modules-load.d
+UDEV_DIR           ?= /etc/udev/rules.d
 ICON_DIR           ?= /usr/share/icons/hicolor
 
 # DKMS module
@@ -48,8 +49,8 @@ OUT      := $(addprefix $(BUILD)/,$(BINARIES))
 
 PANEL_SRC := src/panel.c src/page_perf.c src/page_general.c src/page_light.c \
              src/page_battery.c src/page_display.c src/page_info.c \
-             src/session.c src/gpu.c src/sysmon.c src/tray.c
-PANEL_HDR := src/ui.h src/session.h src/gpu.h src/sysmon.h src/tray.h
+             src/session.c src/gpu.c src/sysmon.c src/tray.c src/tphid.c
+PANEL_HDR := src/ui.h src/session.h src/gpu.h src/sysmon.h src/tray.h src/tphid.h
 
 ICON_SIZES := 24x24 48x48 256x256
 
@@ -71,14 +72,14 @@ $(BUILD)/mechrevo-panel: $(PANEL_SRC) $(PANEL_HDR) | $(BUILD)
 		$(PANEL_SRC) $(shell pkg-config --libs $(PKGS_PANEL)) \
 		-lsystemd -lXtst -lm -ldl
 
-$(BUILD)/mechrevo-fnkey: src/fnkey.c src/session.c src/session.h | $(BUILD)
+$(BUILD)/mechrevo-fnkey: src/fnkey.c src/session.c src/session.h src/tphid.c src/tphid.h | $(BUILD)
 	$(CC) $(CFLAGS) $(shell pkg-config --cflags $(PKGS_FNKEY)) -o $@ \
-		src/fnkey.c src/session.c $(shell pkg-config --libs $(PKGS_FNKEY)) \
+		src/fnkey.c src/session.c src/tphid.c $(shell pkg-config --libs $(PKGS_FNKEY)) \
 		-lsystemd -lXtst -lm
 
-$(BUILD)/mechrevo-session: src/mechrevo-session.c src/session.c src/session.h | $(BUILD)
+$(BUILD)/mechrevo-session: src/mechrevo-session.c src/session.c src/session.h src/tphid.c src/tphid.h | $(BUILD)
 	$(CC) $(CFLAGS) $(shell pkg-config --cflags $(PKGS_SESS)) -o $@ \
-		src/mechrevo-session.c src/session.c $(shell pkg-config --libs $(PKGS_SESS)) \
+		src/mechrevo-session.c src/session.c src/tphid.c $(shell pkg-config --libs $(PKGS_SESS)) \
 		-lsystemd -lXtst -lm
 
 # Rebuild from scratch with warnings as errors.
@@ -107,6 +108,8 @@ install: all
 		$(DESTDIR)$(AUTOSTART_DIR)/mechrevo-panel.desktop
 	install -D -m 0644 data/modules-load/uniwill-ec.conf \
 		$(DESTDIR)$(MODULES_LOAD_DIR)/uniwill-ec.conf
+	install -D -m 0644 data/udev/60-mechrevo-touchpad.rules \
+		$(DESTDIR)$(UDEV_DIR)/60-mechrevo-touchpad.rules
 	for size in $(ICON_SIZES); do \
 		for png in data/icons/hicolor/$$size/apps/*.png; do \
 			install -D -m 0644 $$png $(DESTDIR)$(ICON_DIR)/$$size/apps/$$(basename $$png); \
@@ -118,6 +121,8 @@ install: all
 		command -v update-desktop-database >/dev/null && \
 			update-desktop-database -q $(APPLICATIONS_DIR) || true; \
 		command -v systemctl >/dev/null && systemctl daemon-reload || true; \
+		command -v udevadm >/dev/null && udevadm control --reload && \
+			udevadm trigger --subsystem-match=hidraw || true; \
 		command -v depmod >/dev/null && depmod -a || true; \
 		echo "Installed. Next: install the kernel module (make dkms-install),"; \
 		echo "then: systemctl enable --now mechrevo-ectl, and restart your session"; \

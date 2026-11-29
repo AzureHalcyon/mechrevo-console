@@ -248,6 +248,8 @@ int main(void)
 	/* X may not be up yet when the user manager starts us */
 	if (!connect_display())
 		schedule_retry();
+	/* mirror the login state onto the touchpad firmware (LED included) */
+	session_touchpad_sync();
 
 	g_main_loop_run(loop);
 	g_main_loop_unref(loop);

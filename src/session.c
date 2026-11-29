@@ -20,6 +20,7 @@
 #include <X11/extensions/Xrandr.h>
 
 #include "session.h"
+#include "tphid.h"
 
 #define TOUCHPAD_SCHEMA "org.gnome.desktop.peripherals.touchpad"
 #define KEYBOARD_SCHEMA "org.gnome.desktop.peripherals.keyboard"
@@ -113,8 +114,26 @@ int session_touchpad_get(bool *enabled)
 
 int session_touchpad_set(bool enabled)
 {
-	return gsettings_set_string(TOUCHPAD_SCHEMA, "send-events",
-				    enabled ? "enabled" : "disabled");
+	int r;
+
+	r = gsettings_set_string(TOUCHPAD_SCHEMA, "send-events",
+				 enabled ? "enabled" : "disabled");
+	/* GSettings only filters events in libinput; the touchpad firmware (and
+	 * its disable LED) follows the HID switch report.  Best effort: a
+	 * machine without the report keeps the GNOME-only behaviour. */
+	tphid_set(!enabled);
+	return r;
+}
+
+/* Align the firmware switch with the GSettings state after login: another
+ * process (or the firmware itself) may have changed it while we were away. */
+int session_touchpad_sync(void)
+{
+	bool enabled;
+
+	if (session_touchpad_get(&enabled) < 0)
+		return -1;
+	return tphid_set(!enabled) < 0 ? -1 : 0;
 }
 
 /* --------------------------------------------------------------- numlock */

@@ -7,6 +7,7 @@
 
 int session_touchpad_get(bool *enabled);
 int session_touchpad_set(bool enabled);
+int session_touchpad_sync(void);
 
 int session_numlock_get(bool *on);
 int session_numlock_set(bool on);

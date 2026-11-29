@@ -1,0 +1,4 @@
+# The console writes the touchpad's "Selective Reporting" HID feature report to
+# disable the pad and light its LED.  The panel, the tray and mechrevo-fnkey run
+# in the user session, so grant the active seat user access to that hidraw node.
+SUBSYSTEM=="hidraw", ATTRS{name}=="UNIW0001*", TAG+="uaccess"
